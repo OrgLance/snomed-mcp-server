@@ -11,7 +11,10 @@ export class SnomedClient {
     async makeRequest(url) {
         try {
             const response = await fetch(url, {
-                signal: AbortSignal.timeout(10000) // 10 second timeout
+                signal: AbortSignal.timeout(10000), // 10 second timeout
+                headers: {
+                    'Accept-Language': 'en-US,en;q=0.9'
+                }
             });
             if (!response.ok && response.status >= 500) {
                 throw new Error(`Server error: ${response.status}`);
