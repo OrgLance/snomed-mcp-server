@@ -3,10 +3,12 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema, } from '@modelcontextprotocol/sdk/types.js';
 import { SnomedClient } from './snomed-client.js';
-// SNOMED CT API configuration
+// SNOMED CT API configuration with failover
 const SNOMED_CONFIG = {
     baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
+    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir',
+    fallbackBaseUrl: 'http://65.20.69.122:8080/MAIN',
+    fallbackFhirBaseUrl: 'http://65.20.69.122:8080/fhir'
 };
 class SnomedMcpServer {
     server;
@@ -153,6 +155,15 @@ class SnomedMcpServer {
                             },
                             required: ['ecl']
                         }
+                    },
+                    {
+                        name: 'get_server_status',
+                        description: 'Get current SNOMED server status and configuration',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {},
+                            required: []
+                        }
                     }
                 ]
             };
@@ -229,6 +240,25 @@ class SnomedMcpServer {
                     }
                     case 'search_by_ecl': {
                         const result = await this.snomedClient.searchByEcl(args?.ecl, args?.limit, args?.offset);
+                        return {
+                            content: [
+                                {
+                                    type: 'text',
+                                    text: JSON.stringify(result, null, 2)
+                                }
+                            ]
+                        };
+                    }
+                    case 'get_server_status': {
+                        const serverInfo = this.snomedClient.getCurrentServerInfo();
+                        const result = {
+                            currentServer: serverInfo.baseUrl,
+                            currentFhirServer: serverInfo.fhirBaseUrl,
+                            usingFallback: serverInfo.usingFallback,
+                            primaryServer: SNOMED_CONFIG.baseUrl,
+                            fallbackServer: SNOMED_CONFIG.fallbackBaseUrl,
+                            status: serverInfo.usingFallback ? 'Using fallback server' : 'Using primary server'
+                        };
                         return {
                             content: [
                                 {

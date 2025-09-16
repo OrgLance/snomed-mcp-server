@@ -1,17 +1,27 @@
 import { SnomedClient } from './snomed-client.js';
 const SNOMED_CONFIG = {
     baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
+    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir',
+    fallbackBaseUrl: 'http://65.20.69.122:8080/MAIN',
+    fallbackFhirBaseUrl: 'http://65.20.69.122:8080/fhir'
 };
 async function testSnomedClient() {
     const client = new SnomedClient(SNOMED_CONFIG);
     console.log('Testing SNOMED CT MCP Server...\n');
     try {
+        // Test server status first
+        console.log('0. Testing server status...');
+        const serverInfo = client.getCurrentServerInfo();
+        console.log(`Current server: ${serverInfo.baseUrl}`);
+        console.log(`Using fallback: ${serverInfo.usingFallback}\n`);
         // Test 1: Search for concepts
         console.log('1. Testing concept search...');
         const searchResults = await client.searchConcepts('heart attack', 5);
         console.log(`Found ${searchResults.total} concepts for "heart attack"`);
-        console.log(`First result: ${searchResults.items[0]?.pt?.term || 'No results'}\n`);
+        console.log(`First result: ${searchResults.items[0]?.pt?.term || 'No results'}`);
+        // Show server info after the request (may have switched to fallback)
+        const newServerInfo = client.getCurrentServerInfo();
+        console.log(`Server after request: ${newServerInfo.baseUrl} (fallback: ${newServerInfo.usingFallback})\n`);
         if (searchResults.items.length > 0) {
             const conceptId = searchResults.items[0].conceptId;
             // Test 2: Get concept details

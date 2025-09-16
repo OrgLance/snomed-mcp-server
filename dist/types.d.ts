@@ -40,4 +40,6 @@ export interface SearchResponse {
 export interface SnomedApiConfig {
     baseUrl: string;
     fhirBaseUrl: string;
+    fallbackBaseUrl?: string;
+    fallbackFhirBaseUrl?: string;
 }

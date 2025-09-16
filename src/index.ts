@@ -10,10 +10,12 @@ import {
 import { SnomedClient } from './snomed-client.js';
 import { SnomedApiConfig } from './types.js';
 
-// SNOMED CT API configuration
+// SNOMED CT API configuration with failover
 const SNOMED_CONFIG: SnomedApiConfig = {
   baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-  fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
+  fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir',
+  fallbackBaseUrl: 'http://65.20.69.122:8080/MAIN',
+  fallbackFhirBaseUrl: 'http://65.20.69.122:8080/fhir'
 };
 
 class SnomedMcpServer {
@@ -167,6 +169,15 @@ class SnomedMcpServer {
               },
               required: ['ecl']
             }
+          },
+          {
+            name: 'get_server_status',
+            description: 'Get current SNOMED server status and configuration',
+            inputSchema: {
+              type: 'object',
+              properties: {},
+              required: []
+            }
           }
         ] as Tool[]
       };
@@ -264,6 +275,26 @@ class SnomedMcpServer {
               args?.limit as number,
               args?.offset as number
             );
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_server_status': {
+            const serverInfo = this.snomedClient.getCurrentServerInfo();
+            const result = {
+              currentServer: serverInfo.baseUrl,
+              currentFhirServer: serverInfo.fhirBaseUrl,
+              usingFallback: serverInfo.usingFallback,
+              primaryServer: SNOMED_CONFIG.baseUrl,
+              fallbackServer: SNOMED_CONFIG.fallbackBaseUrl,
+              status: serverInfo.usingFallback ? 'Using fallback server' : 'Using primary server'
+            };
             return {
               content: [
                 {
