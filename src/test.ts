@@ -2,10 +2,10 @@ import { SnomedClient } from './snomed-client.js';
 import { SnomedApiConfig } from './types.js';
 
 const SNOMED_CONFIG: SnomedApiConfig = {
-  baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-  fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir',
-  fallbackBaseUrl: 'http://65.20.69.122:8080/MAIN',
-  fallbackFhirBaseUrl: 'http://65.20.69.122:8080/fhir'
+  baseUrl: 'http://65.20.69.122:8080/MAIN',
+  fhirBaseUrl: 'http://65.20.69.122:8080/fhir',
+  fallbackBaseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
+  fallbackFhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
 };
 
 async function testSnomedClient() {
