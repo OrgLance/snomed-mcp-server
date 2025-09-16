@@ -112,6 +112,10 @@ npm run deploy
 
 ## Usage Examples
 
+### Screenshot
+<img width="794" height="885" alt="Screenshot 2025-09-16 at 1 56 11 PM" src="https://github.com/user-attachments/assets/96f5d7a9-8918-4db8-97c2-cba5dabd057d" />
+
+
 ### Search for concepts
 ```json
 {
