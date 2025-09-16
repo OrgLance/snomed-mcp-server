@@ -1,0 +1,329 @@
+#!/usr/bin/env node
+
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+  Tool,
+} from '@modelcontextprotocol/sdk/types.js';
+import { SnomedClient } from './snomed-client.js';
+import { SnomedApiConfig } from './types.js';
+
+// SNOMED CT API configuration
+const SNOMED_CONFIG: SnomedApiConfig = {
+  baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
+  fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
+};
+
+class SnomedMcpServer {
+  private server: Server;
+  private snomedClient: SnomedClient;
+
+  constructor() {
+    this.server = new Server(
+      {
+        name: 'snomed-mcp-server',
+        version: '1.0.0',
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      }
+    );
+
+    this.snomedClient = new SnomedClient(SNOMED_CONFIG);
+    this.setupToolHandlers();
+  }
+
+  private setupToolHandlers() {
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+      return {
+        tools: [
+          {
+            name: 'search_concepts',
+            description: 'Search for SNOMED CT concepts by term',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                term: {
+                  type: 'string',
+                  description: 'Search term for concepts'
+                },
+                limit: {
+                  type: 'number',
+                  description: 'Number of results to return (default: 50)',
+                  default: 50
+                },
+                offset: {
+                  type: 'number',
+                  description: 'Offset for pagination (default: 0)',
+                  default: 0
+                },
+                semanticTag: {
+                  type: 'string',
+                  description: 'Optional semantic tag filter (e.g., "procedure", "disorder")'
+                }
+              },
+              required: ['term']
+            }
+          },
+          {
+            name: 'get_concept',
+            description: 'Get detailed information about a specific SNOMED CT concept',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                conceptId: {
+                  type: 'string',
+                  description: 'SNOMED CT concept identifier'
+                }
+              },
+              required: ['conceptId']
+            }
+          },
+          {
+            name: 'get_concept_descriptions',
+            description: 'Get all descriptions for a SNOMED CT concept',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                conceptId: {
+                  type: 'string',
+                  description: 'SNOMED CT concept identifier'
+                }
+              },
+              required: ['conceptId']
+            }
+          },
+          {
+            name: 'get_concept_relationships',
+            description: 'Get relationships for a SNOMED CT concept',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                conceptId: {
+                  type: 'string',
+                  description: 'SNOMED CT concept identifier'
+                },
+                active: {
+                  type: 'boolean',
+                  description: 'Filter for active relationships only (default: true)',
+                  default: true
+                }
+              },
+              required: ['conceptId']
+            }
+          },
+          {
+            name: 'get_concept_children',
+            description: 'Get child concepts of a SNOMED CT concept',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                conceptId: {
+                  type: 'string',
+                  description: 'SNOMED CT concept identifier'
+                }
+              },
+              required: ['conceptId']
+            }
+          },
+          {
+            name: 'get_concept_parents',
+            description: 'Get parent concepts of a SNOMED CT concept',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                conceptId: {
+                  type: 'string',
+                  description: 'SNOMED CT concept identifier'
+                }
+              },
+              required: ['conceptId']
+            }
+          },
+          {
+            name: 'search_by_ecl',
+            description: 'Search concepts using Expression Constraint Language (ECL)',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                ecl: {
+                  type: 'string',
+                  description: 'ECL expression (e.g., "< 404684003" for clinical findings)'
+                },
+                limit: {
+                  type: 'number',
+                  description: 'Number of results to return (default: 50)',
+                  default: 50
+                },
+                offset: {
+                  type: 'number',
+                  description: 'Offset for pagination (default: 0)',
+                  default: 0
+                }
+              },
+              required: ['ecl']
+            }
+          }
+        ] as Tool[]
+      };
+    });
+
+    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+      const { name, arguments: args } = request.params;
+
+      try {
+        switch (name) {
+          case 'search_concepts': {
+            const result = await this.snomedClient.searchConcepts(
+              args?.term as string,
+              args?.limit as number,
+              args?.offset as number,
+              true,
+              args?.semanticTag as string
+            );
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_concept': {
+            const result = await this.snomedClient.getConcept(args?.conceptId as string);
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_concept_descriptions': {
+            const result = await this.snomedClient.getConceptDescriptions(args?.conceptId as string);
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_concept_relationships': {
+            const result = await this.snomedClient.getConceptRelationships(
+              args?.conceptId as string,
+              args?.active as boolean
+            );
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_concept_children': {
+            const result = await this.snomedClient.getConceptChildren(args?.conceptId as string);
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'get_concept_parents': {
+            const result = await this.snomedClient.getConceptParents(args?.conceptId as string);
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          case 'search_by_ecl': {
+            const result = await this.snomedClient.searchByEcl(
+              args?.ecl as string,
+              args?.limit as number,
+              args?.offset as number
+            );
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(result, null, 2)
+                }
+              ]
+            };
+          }
+
+          default:
+            throw new Error(`Unknown tool: ${name}`);
+        }
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`
+            }
+          ],
+          isError: true
+        };
+      }
+    });
+  }
+
+  async run() {
+    const transport = new StdioServerTransport();
+    await this.server.connect(transport);
+    console.error('SNOMED MCP server running on stdio');
+  }
+}
+
+// For Cloudflare Workers
+export default {
+  async fetch(request: Request): Promise<Response> {
+    // Handle MCP over HTTP for Cloudflare Workers
+    if (request.method === 'POST') {
+      try {
+        const body = await request.json();
+        // Process MCP request and return response
+        // This is a simplified implementation - you'd need to adapt the stdio transport
+        return new Response(JSON.stringify({ error: 'MCP over HTTP not fully implemented' }), {
+          headers: { 'Content-Type': 'application/json' }
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({ error: 'Invalid request' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
+    return new Response('SNOMED MCP Server - POST requests only', { status: 405 });
+  }
+};
+
+// For local development
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+  const server = new SnomedMcpServer();
+  server.run().catch(console.error);
+}

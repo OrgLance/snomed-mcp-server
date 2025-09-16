@@ -1,0 +1,33 @@
+{
+  "name": "snomed-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for SNOMED CT terminology services",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "dev:worker": "wrangler dev",
+    "start": "node dist/index.js",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "tsx src/test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "wrangler": "^3.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "snomed",
+    "terminology",
+    "healthcare",
+    "cloudflare-workers"
+  ],
+  "author": "",
+  "license": "MIT"
+}

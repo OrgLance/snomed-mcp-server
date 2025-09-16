@@ -1,0 +1,9 @@
+name = "snomed-mcp-server"
+main = "dist/cloudflare-worker.js"
+compatibility_date = "2024-01-01"
+
+[env.production]
+name = "snomed-mcp-server-prod"
+
+[build]
+command = "npm run build"
