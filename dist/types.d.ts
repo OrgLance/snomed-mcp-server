@@ -37,6 +37,19 @@ export interface SearchResponse {
     limit: number;
     offset: number;
 }
+export interface SnomedBranch {
+    path: string;
+    containsContent: boolean;
+    locked: boolean;
+    creation: string;
+    base: string;
+    head: string;
+    creationTimestamp: number;
+    baseTimestamp: number;
+    headTimestamp: number;
+    versionsReplacedCounts: Record<string, number>;
+    deleted: boolean;
+}
 export interface SnomedApiConfig {
     baseUrl: string;
     fhirBaseUrl: string;

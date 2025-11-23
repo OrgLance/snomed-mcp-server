@@ -1,8 +1,10 @@
 import { SnomedClient } from './snomed-client.js';
 // SNOMED CT API configuration
 const SNOMED_CONFIG = {
-    baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
+    baseUrl: 'http://65.20.69.122:8080/MAIN',
+    fhirBaseUrl: 'http://65.20.69.122:8080/fhir',
+    fallbackBaseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
+    fallbackFhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
 };
 export default {
     async fetch(request) {

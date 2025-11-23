@@ -5,10 +5,10 @@ import { CallToolRequestSchema, ListToolsRequestSchema, } from '@modelcontextpro
 import { SnomedClient } from './snomed-client.js';
 // SNOMED CT API configuration with failover
 const SNOMED_CONFIG = {
-    baseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
-    fhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir',
-    fallbackBaseUrl: 'http://65.20.69.122:8080/MAIN',
-    fallbackFhirBaseUrl: 'http://65.20.69.122:8080/fhir'
+    baseUrl: 'http://65.20.69.122:8080/MAIN',
+    fhirBaseUrl: 'http://65.20.69.122:8080/fhir',
+    fallbackBaseUrl: 'https://browser.ihtsdotools.org/snowstorm/snomed-ct/MAIN',
+    fallbackFhirBaseUrl: 'https://snowstorm.ihtsdotools.org/fhir'
 };
 class SnomedMcpServer {
     server;
@@ -164,6 +164,38 @@ class SnomedMcpServer {
                             properties: {},
                             required: []
                         }
+                    },
+                    {
+                        name: 'list_branches',
+                        description: 'List all available SNOMED CT branches',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {},
+                            required: []
+                        }
+                    },
+                    {
+                        name: 'switch_branch',
+                        description: 'Switch to a different SNOMED CT branch for subsequent operations',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {
+                                branchPath: {
+                                    type: 'string',
+                                    description: 'The branch path to switch to (e.g., "MAIN", "MAIN/SNOMEDCT-IN-DRUG")'
+                                }
+                            },
+                            required: ['branchPath']
+                        }
+                    },
+                    {
+                        name: 'test_connection',
+                        description: 'Test connectivity and diagnose issues with the SNOMED CT server',
+                        inputSchema: {
+                            type: 'object',
+                            properties: {},
+                            required: []
+                        }
                     }
                 ]
             };
@@ -254,11 +286,51 @@ class SnomedMcpServer {
                         const result = {
                             currentServer: serverInfo.baseUrl,
                             currentFhirServer: serverInfo.fhirBaseUrl,
+                            currentBranch: serverInfo.currentBranch,
                             usingFallback: serverInfo.usingFallback,
                             primaryServer: SNOMED_CONFIG.baseUrl,
                             fallbackServer: SNOMED_CONFIG.fallbackBaseUrl,
                             status: serverInfo.usingFallback ? 'Using fallback server' : 'Using primary server'
                         };
+                        return {
+                            content: [
+                                {
+                                    type: 'text',
+                                    text: JSON.stringify(result, null, 2)
+                                }
+                            ]
+                        };
+                    }
+                    case 'list_branches': {
+                        const branches = await this.snomedClient.getBranches();
+                        return {
+                            content: [
+                                {
+                                    type: 'text',
+                                    text: JSON.stringify(branches, null, 2)
+                                }
+                            ]
+                        };
+                    }
+                    case 'switch_branch': {
+                        await this.snomedClient.switchBranch(args?.branchPath);
+                        const serverInfo = this.snomedClient.getCurrentServerInfo();
+                        const result = {
+                            message: `Successfully switched to branch: ${args?.branchPath}`,
+                            currentBranch: serverInfo.currentBranch,
+                            currentServer: serverInfo.baseUrl
+                        };
+                        return {
+                            content: [
+                                {
+                                    type: 'text',
+                                    text: JSON.stringify(result, null, 2)
+                                }
+                            ]
+                        };
+                    }
+                    case 'test_connection': {
+                        const result = await this.snomedClient.testConnection();
                         return {
                             content: [
                                 {
